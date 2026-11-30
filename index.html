@@ -3,233 +3,161 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Little Library Log</title>
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Little Library Map</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#eef2ee;--surface:#fff;--ink:#16241f;--muted:#5d6e67;--line:#d3dcd5;--accent:#1d5c78;--accent-ink:#fff;--stock:#e6a92a;--danger:#a63d2f;
-box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10181a;--surface:#182427;--ink:#e8f0ec;--muted:#93a69f;--line:#2b3b3e;--accent:#6fb8d8;--accent-ink:#0b1a20;--stock:#f0bd4f;--danger:#e88a7c}}
-:root[data-theme="dark"]{--bg:#10181a;--surface:#182427;--ink:#e8f0ec;--muted:#93a69f;--line:#2b3b3e;--accent:#6fb8d8;--accent-ink:#0b1a20;--stock:#f0bd4f;--danger:#e88a7c}
+:root{--bg:#eef2ee;--surface:#fff;--ink:#16241f;--muted:#5d6e67;--line:#d3dcd5;--accent:#1d5c78;--on:#fff;--stock:#e6a92a;--danger:#a63d2f}
+@media (prefers-color-scheme:dark){:root{--bg:#10181a;--surface:#182427;--ink:#e8f0ec;--muted:#93a69f;--line:#2b3b3e;--accent:#6fb8d8;--on:#0b1a20;--stock:#f0bd4f;--danger:#e88a7c}}
 *{box-sizing:border-box}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 "Bricolage Grotesque",system-ui,sans-serif}
-main{max-width:640px;margin:0 auto;padding:16px 16px 96px}
-h1{font-size:30px;font-weight:800;letter-spacing:-.02em;margin:8px 0 2px}
-h2{font-size:22px;font-weight:800;margin:0}
-.sub{color:var(--muted);margin:0 0 16px}
-button,input,textarea,select{font:inherit;color:inherit}
-button{cursor:pointer}
-.btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:10px 16px;font-weight:600}
-.btn.ghost{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
-.btn.danger{background:transparent;color:var(--danger);border:1.5px solid var(--danger)}
-.btn.sm{padding:6px 12px;font-size:14px}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.4 "Bricolage Grotesque",system-ui,sans-serif}
+#map{position:absolute;inset:0}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+input,textarea{width:100%;background:var(--surface);border:1.5px solid var(--line);border-radius:10px;padding:9px 11px}
+.btn{background:var(--accent);color:var(--on);border:0;border-radius:10px;padding:9px 14px;font-weight:600}
+.btn.ghost{background:var(--surface);color:var(--accent);border:1.5px solid var(--accent)}
+.btn.danger{background:var(--surface);color:var(--danger);border:1.5px solid var(--danger)}
+.btn.sm{padding:5px 10px;font-size:14px}
 :focus-visible{outline:3px solid var(--stock);outline-offset:2px}
-input,textarea,select{width:100%;background:var(--surface);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px}
-label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
-.row{display:flex;gap:8px;align-items:center}
-.row>*{flex:1}.row>.btn{flex:none}
-.tools{display:grid;gap:8px;margin-bottom:12px}
-.item{display:block;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
-.item.stocked{border-left-color:var(--stock)}
-.item b{font-size:18px}
+#bar{position:absolute;z-index:1000;top:0;left:0;right:0;padding:calc(8px + env(safe-area-inset-top,0px)) 10px 8px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+#bar>*{pointer-events:auto;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+#sheet{position:absolute;z-index:1000;left:0;right:0;bottom:0;max-height:58%;overflow:auto;background:var(--bg);border-radius:16px 16px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -2px 10px rgba(0,0,0,.3);max-width:640px;margin:0 auto}
+#sheet:empty{display:none}
+h2{margin:0;font-size:21px;font-weight:800}
 .meta{color:var(--muted);font-size:14px}
-.chip{display:inline-block;background:var(--bg);border-radius:99px;padding:2px 10px;font-size:13px;margin-right:6px;margin-top:6px}
-.empty{border:2px dashed var(--line);border-radius:14px;padding:28px 18px;text-align:center;color:var(--muted)}
-.back{background:none;border:0;color:var(--accent);font-weight:600;padding:8px 0}
-.book{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
-.book span{flex:1}
-.hist{font-size:14px;padding:6px 0;border-bottom:1px solid var(--line)}
-.hist small{color:var(--muted);display:block}
-section{margin-top:22px}
-dialog{width:min(92vw,480px);border:0;border-radius:16px;background:var(--bg);color:var(--ink);padding:18px}
-dialog::backdrop{background:rgba(0,0,0,.5)}
-.foot{margin-top:28px;display:flex;gap:8px;flex-wrap:wrap}
-#msvg{background:var(--surface);border:1px solid var(--line);border-radius:12px;touch-action:none;display:block;cursor:grab}
-.gl{stroke:var(--line);stroke-width:1}.me{fill:var(--accent);stroke:#fff;stroke-width:3}.sb{stroke:var(--ink);stroke-width:3}
-.ps{fill:var(--stock);stroke:var(--ink);stroke-width:2}.pe{fill:var(--surface);stroke:var(--ink);stroke-width:2}
-.pn{font-weight:800;font-size:13px;fill:var(--ink)}.pn.ns{fill:#16241f}
-.pl{font-size:12px;font-weight:600;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
-.pin{cursor:pointer}
-.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;max-width:90vw}
+.row{display:flex;gap:6px;align-items:center;margin:8px 0}.row>*{flex:1}.row>.btn{flex:none}
+.book{display:flex;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.book span{flex:1}
+.hist{font-size:14px;padding:5px 0;border-bottom:1px solid var(--line)}.hist small{display:block;color:var(--muted)}
+.x{float:right;background:none;border:0;font-size:26px;line-height:1;color:var(--muted)}
+.pin{border-radius:50%;border:2px solid var(--ink);display:grid;place-items:center;font:800 13px system-ui;color:#16241f}
+.pin.osm{background:#1d5c78;border-color:#fff}.pin.mine{background:#fff}.pin.mine.full{background:#e6a92a}
+#cross{position:absolute;z-index:999;left:50%;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;border:3px solid var(--danger);border-radius:50%;pointer-events:none;display:none}
+dialog{width:min(92vw,480px);border:0;border-radius:16px;background:var(--bg);color:var(--ink);padding:16px}dialog::backdrop{background:rgba(0,0,0,.5)}
+.toast{position:fixed;z-index:3000;left:50%;top:calc(60px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:10px;font-size:14px;max-width:90vw}
 </style>
 </head>
 <body>
-<main id="app"></main>
+<div id="map"></div><div id="cross"></div>
+<div id="bar">
+  <button class="btn" id="bSearch">Search this area</button>
+  <button class="btn ghost" id="bLoc">My location</button>
+  <button class="btn ghost" id="bAdd">Add pin</button>
+  <button class="btn ghost" id="bList">My list</button>
+  <button class="btn ghost" id="bBak">Backup</button>
+</div>
+<div id="sheet"></div>
 <dialog id="dlg"></dialog>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-const KEY='littleLibraryLog.v1';
-let db={libs:[]}, view='list', pos=null, sort='near', q='', tab='list', mv=null, selPin=null;
-try{const s=localStorage.getItem(KEY);if(s)db=JSON.parse(s)}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast('Couldn’t save on this device. Use Export to back up.')}};
-const $=s=>document.querySelector(s);
+const KEY='littleLibraryMap.v1',$=s=>document.querySelector(s);
+let db={libs:[]};try{db=JSON.parse(localStorage.getItem(KEY))||db}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast('Couldn’t save here. Use Backup.')}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,10);
-const fmtDate=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
-function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
-function dist(a,b){if(!a||!b||a.lat==null||b.lat==null)return null;const R=3958.8,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dn=r(b.lng-a.lng);
-const h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
-const lastVisit=l=>l.history.length?l.history[0].t:null;
-function locate(cb){if(!navigator.geolocation)return toast('Location isn’t available here.');
-navigator.geolocation.getCurrentPosition(p=>{pos={lat:p.coords.latitude,lng:p.coords.longitude};cb&&cb(pos)},()=>toast('Couldn’t get your location. Check permissions.'),{enableHighAccuracy:true,timeout:10000})}
+const fmt=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),2800)}
 
-function render(){
-  if(view==='list')return renderList();
-  const l=db.libs.find(x=>x.id===view);if(!l){view='list';return renderList()}
-  renderDetail(l);
+if(typeof L==='undefined'){document.body.insertAdjacentHTML('afterbegin','<p style="padding:90px 20px">The map library didn’t load. Open this page from a regular web address (https://) with an internet connection.</p>');throw new Error('Leaflet missing')}
+if(location.protocol==='file:')setTimeout(()=>toast('Opened from a file: map tiles may stay blank. Host the page or open it over https.'),1500);
+const map=L.map('map',{zoomControl:false}).setView([39.5,-98.35],4);
+L.control.zoom({position:'bottomright'}).addTo(map);
+let tileErrs=0;
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'})
+  .on('tileerror',()=>{if(++tileErrs===3)toast('Map tiles are being blocked here. Try opening the page in your browser from a hosted https:// link.')}).addTo(map);
+const osmL=L.layerGroup().addTo(map),myL=L.layerGroup().addTo(map);
+const osm=new Map();let me=null,meDot=null,autoSearch=false;
+
+function draw(){
+  osmL.clearLayers();myL.clearLayers();
+  const have=new Set(db.libs.map(l=>l.osmId).filter(Boolean));
+  osm.forEach(o=>{if(have.has(o.id))return;
+    L.marker([o.lat,o.lng],{icon:L.divIcon({className:'pin osm',iconSize:[16,16]})}).on('click',()=>showOsm(o)).addTo(osmL)});
+  db.libs.forEach(l=>L.marker([l.lat,l.lng],{icon:L.divIcon({className:'pin mine'+(l.books.length?' full':''),html:l.books.length,iconSize:[30,30]})}).on('click',()=>showLib(l.id)).addTo(myL));
 }
-function renderList(){
-  let libs=db.libs.filter(l=>(l.name+l.addr+l.books.map(b=>b.title+b.author).join(' ')).toLowerCase().includes(q.toLowerCase()));
-  const d=l=>dist(pos,l);
-  if(sort==='near'&&pos)libs.sort((a,b)=>(d(a)??1e9)-(d(b)??1e9));
-  else if(sort==='recent')libs.sort((a,b)=>(lastVisit(b)||0)-(lastVisit(a)||0));
-  else libs.sort((a,b)=>a.name.localeCompare(b.name));
-  $('#app').innerHTML=`
-  <h1>Little Library Log</h1>
-  <p class="sub">${db.libs.length} little free ${db.libs.length===1?'library':'libraries'} saved</p>
-  <div class="tools">
-    <input id="q" type="search" placeholder="Search by name, street, or book" value="${esc(q)}" aria-label="Search">
-    <div class="row">
-      <select id="sort" aria-label="Sort"><option value="near">Nearest first</option><option value="recent">Recently visited</option><option value="name">Name</option></select>
-      <button class="btn ghost" id="loc">Use my location</button>
-    </div>
-    <div class="row"><button class="btn ${tab==='list'?'':'ghost'}" id="tl">List</button><button class="btn ${tab==='map'?'':'ghost'}" id="tm">Map</button></div>
-    <button class="btn" id="add">Add a library</button>
-  </div>
-  ${tab==='map'?'<div id="mapbox"></div>':libs.length?libs.map(l=>{const di=d(l);return`<button class="item ${l.books.length?'stocked':''}" data-id="${l.id}">
-    <b>${esc(l.name)}</b><div class="meta">${esc(l.addr)||'No address yet'}</div>
-    <span class="chip">${l.books.length} ${l.books.length===1?'book':'books'}</span>
-    ${di!=null?`<span class="chip">${di<0.1?'Under 0.1':di.toFixed(1)} mi away</span>`:''}
-    <span class="chip">${lastVisit(l)?'Visited '+fmtDate(lastVisit(l)):'Not visited yet'}</span></button>`}).join('')
-  :`<div class="empty">${db.libs.length?'No libraries match your search.':'No libraries yet. Add the first one you spot, or one you walk past today.'}</div>`}
-  <div class="foot"><button class="btn ghost sm" id="exp">Export backup</button><button class="btn ghost sm" id="imp">Import backup</button></div>`;
-  $('#sort').value=sort;
-  $('#q').oninput=e=>{q=e.target.value;const p=e.target.selectionStart;renderList();const n=$('#q');n.focus();n.setSelectionRange(p,p)};
-  $('#sort').onchange=e=>{sort=e.target.value;if(sort==='near'&&!pos)locate(renderList);renderList()};
-  $('#loc').onclick=()=>locate(()=>{sort='near';mv=null;renderList()});
-  $('#add').onclick=()=>libForm();
-  $('#tl').onclick=()=>{tab='list';renderList()};$('#tm').onclick=()=>{tab='map';mv=null;selPin=null;renderList()};
-  if(tab==='map')drawMap(libs);
-  $('#exp').onclick=exportData;$('#imp').onclick=importData;
-  document.querySelectorAll('.item').forEach(b=>b.onclick=()=>{view=b.dataset.id;render();scrollTo(0,0)});
+async function search(){
+  if(map.getZoom()<12)return toast('Zoom in a little, then search.');
+  const b=map.getBounds(),bb=[b.getSouth(),b.getWest(),b.getNorth(),b.getEast()].join(',');
+  const q=`[out:json][timeout:25];nwr["amenity"="public_bookcase"](${bb});out center 300;`;
+  $('#bSearch').textContent='Searching…';
+  try{
+    const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q)});
+    if(!r.ok)throw 0;const j=await r.json();
+    j.elements.forEach(e=>{const lat=e.lat??e.center?.lat,lng=e.lon??e.center?.lon;if(lat==null)return;const t=e.tags||{};
+      const street=t['addr:street']?((t['addr:housenumber']||'')+' '+t['addr:street']).trim():'';
+      osm.set(e.type+e.id,{id:e.type+e.id,lat,lng,name:t.name||'Little free library',desc:[street,t.operator,t.description].filter(Boolean).join(' · ')})});
+    draw();toast(j.elements.length?`${j.elements.length} found in this area`:'None mapped here yet. Add one!');
+  }catch(e){toast('Couldn’t reach OpenStreetMap data. Try again.')}
+  $('#bSearch').textContent='Search this area';
 }
-function fitMap(pl,W,H){
-  const pts=pl.map(l=>({lat:l.lat,lng:l.lng}));if(pos)pts.push(pos);
-  if(!pts.length)return{lat:39.5,lng:-98.35,S:20};
-  const la=pts.map(p=>p.lat),ln=pts.map(p=>p.lng);
-  const c={lat:(Math.min(...la)+Math.max(...la))/2,lng:(Math.min(...ln)+Math.max(...ln))/2},k=Math.cos(c.lat*Math.PI/180);
-  const dh=Math.max(Math.max(...la)-Math.min(...la),.002),dw=Math.max((Math.max(...ln)-Math.min(...ln))*k,.002);
-  return{...c,S:Math.min(W*.7/dw,H*.7/dh)};
+const dirs=(lat,lng)=>`https://www.openstreetmap.org/directions?to=${lat}%2C${lng}`;
+const sheet=h=>{$('#sheet').innerHTML=h};
+const closeSheet=()=>{sheet('');$('#cross').style.display='none'};
+
+function showOsm(o){
+  sheet(`<button class="x" id="cl" aria-label="Close">×</button><h2>${esc(o.name)}</h2><p class="meta">${esc(o.desc)||'From OpenStreetMap'}</p>
+  <div class="row"><button class="btn" id="sv">Save to my log</button><a class="btn ghost" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${dirs(o.lat,o.lng)}">Directions</a></div>`);
+  $('#cl').onclick=closeSheet;
+  $('#sv').onclick=()=>{const l={id:uid(),osmId:o.id,name:o.name,addr:o.desc,lat:o.lat,lng:o.lng,notes:'',books:[],history:[]};db.libs.push(l);save();draw();showLib(l.id)};
 }
-function drawMap(libs){
-  const box=$('#mapbox'),located=libs.filter(l=>l.lat!=null);
-  if(!located.length&&!pos){box.innerHTML='<div class="empty">Pins appear here once a library has coordinates. Add one and tap “Use my current location.”</div>';return}
-  const W=box.clientWidth||340,H=Math.round(Math.min(innerHeight*.55,520));
-  if(!mv)mv=fitMap(located,W,H);
-  box.innerHTML=`<div class="row" style="margin-bottom:8px"><button class="btn ghost sm" id="mz1">Zoom in</button><button class="btn ghost sm" id="mz2">Zoom out</button><button class="btn ghost sm" id="mfit">Show all</button></div><svg id="msvg" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Map of saved libraries"></svg><div id="mcard"></div><p class="meta">Drag to pan, pinch or scroll to zoom, tap a pin for details. Pins are plotted to scale from their coordinates, without street tiles.</p>`;
-  const svg=$('#msvg'),clamp=s=>Math.max(5,Math.min(3e6,s));
-  const paint=()=>{
-    const k=Math.cos(mv.lat*Math.PI/180),S=mv.S,P=(la,ln)=>[W/2+(ln-mv.lng)*k*S,H/2-(la-mv.lat)*S];
-    const mpp=69.05/S,steps=[.01,.025,.05,.1,.25,.5,1,2,5,10,25,50,100,250,500,1000];
-    const nice=steps.find(s=>s/mpp>=70)||1000,g=nice/mpp;
-    const ox=((W/2-mv.lng*k*S)%g+g)%g,oy=((H/2+mv.lat*S)%g+g)%g;
-    let s='';
-    for(let x=ox;x<W;x+=g)s+=`<line x1="${x}" y1="0" x2="${x}" y2="${H}" class="gl"/>`;
-    for(let y=oy;y<H;y+=g)s+=`<line x1="0" y1="${y}" x2="${W}" y2="${y}" class="gl"/>`;
-    located.forEach(l=>{const[x,y]=P(l.lat,l.lng),has=l.books.length>0;
-      s+=`<g data-id="${l.id}" class="pin"><circle cx="${x}" cy="${y}" r="${l.id===selPin?19:14}" class="${has?'ps':'pe'}"/><text x="${x}" y="${y+5}" text-anchor="middle" class="pn ${has?'ns':''}">${l.books.length}</text><text x="${x}" y="${y-24}" text-anchor="middle" class="pl">${esc(l.name)}</text></g>`});
-    if(pos){const[x,y]=P(pos.lat,pos.lng);s+=`<circle cx="${x}" cy="${y}" r="8" class="me"/>`}
-    s+=`<line x1="14" y1="${H-16}" x2="${14+g}" y2="${H-16}" class="sb"/><text x="14" y="${H-24}" class="pl">${nice} mi</text>`;
-    svg.innerHTML=s;
-  };
-  const card=()=>{const l=located.find(x=>x.id===selPin);
-    $('#mcard').innerHTML=l?`<div class="item" style="margin-top:8px"><b>${esc(l.name)}</b><div class="meta">${esc(l.addr)}</div><span class="chip">${l.books.length} ${l.books.length===1?'book':'books'}</span><div style="margin-top:8px"><button class="btn sm" id="mopen">Open library</button></div></div>`:'';
-    if(l)$('#mopen').onclick=()=>{view=l.id;render();scrollTo(0,0)}};
-  const ptrs=new Map();let tot=0,pd=0;
-  const dd=()=>{const a=[...ptrs.values()];return Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])};
-  svg.onpointerdown=e=>{svg.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);tot=0;pd=ptrs.size==2?dd():0};
-  svg.onpointermove=e=>{if(!ptrs.has(e.pointerId))return;const o=ptrs.get(e.pointerId),dx=e.clientX-o[0],dy=e.clientY-o[1];ptrs.set(e.pointerId,[e.clientX,e.clientY]);tot+=Math.abs(dx)+Math.abs(dy);
-    if(ptrs.size==2){const nd=dd();if(pd)mv.S=clamp(mv.S*nd/pd);pd=nd;tot=99;paint()}
-    else if(tot>6){const k=Math.cos(mv.lat*Math.PI/180);mv.lng-=dx/(k*mv.S);mv.lat+=dy/mv.S;paint()}};
-  svg.onpointerup=svg.onpointercancel=e=>{ptrs.delete(e.pointerId);
-    if(tot<=6&&e.type==='pointerup'){const el=document.elementFromPoint(e.clientX,e.clientY),g=el&&el.closest?el.closest('[data-id]'):null;selPin=g?g.dataset.id:null;paint();card()}
-    pd=0;tot=99};
-  svg.addEventListener('wheel',e=>{e.preventDefault();mv.S=clamp(mv.S*(e.deltaY<0?1.15:.87));paint()},{passive:false});
-  $('#mz1').onclick=()=>{mv.S=clamp(mv.S*1.6);paint()};
-  $('#mz2').onclick=()=>{mv.S=clamp(mv.S/1.6);paint()};
-  $('#mfit').onclick=()=>{mv=fitMap(located,W,H);paint()};
-  paint();card();
-}
-function renderDetail(l){
-  const maps=l.lat!=null?`https://www.google.com/maps/search/?api=1&query=${l.lat},${l.lng}`:(l.addr?`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(l.addr)}`:'');
-  $('#app').innerHTML=`
-  <button class="back" id="back">‹ All libraries</button>
-  <h2>${esc(l.name)}</h2>
-  <p class="meta">${esc(l.addr)}</p>
-  ${l.notes?`<p>${esc(l.notes)}</p>`:''}
-  <div class="row" style="margin-top:8px">
-    ${maps?`<a class="btn sm" style="text-align:center;text-decoration:none" href="${maps}" target="_blank" rel="noopener">Get directions</a>`:''}
-    <button class="btn ghost sm" id="edit">Edit details</button>
-  </div>
-  <section><h2 style="font-size:19px">On the shelf now (${l.books.length})</h2>
-    <div class="row" style="margin:10px 0"><input id="bt" placeholder="Title" aria-label="Book title"><input id="ba" placeholder="Author (optional)" aria-label="Author"><button class="btn" id="badd">Add</button></div>
-    ${l.books.length?l.books.map(b=>`<div class="book"><span><b>${esc(b.title)}</b>${b.author?`<div class="meta">${esc(b.author)}</div>`:''}</span>
-      <button class="btn ghost sm" data-take="${b.id}">I took it</button><button class="btn danger sm" data-gone="${b.id}" aria-label="Remove ${esc(b.title)}">Gone</button></div>`).join('')
-      :'<p class="meta">Nothing logged yet. Add the books you see.</p>'}
-    <div style="margin-top:12px"><button class="btn ghost sm" id="nochange">Visited, no changes</button></div>
-  </section>
-  <section><h2 style="font-size:19px">History</h2>
-    ${l.history.length?l.history.map(h=>`<div class="hist">${esc(h.text)}<small>${fmtDate(h.t)}</small></div>`).join(''):'<p class="meta">Visits and shelf changes show up here.</p>'}
-  </section>`;
-  $('#back').onclick=()=>{view='list';render()};
-  $('#edit').onclick=()=>libForm(l);
-  const add=()=>{const t=$('#bt').value.trim();if(!t)return $('#bt').focus();
-    const a=$('#ba').value.trim();l.books.push({id:uid(),title:t,author:a});log(l,`Added “${t}”${a?' by '+a:''}`);};
-  $('#badd').onclick=add;
+function showLib(id){
+  const l=db.libs.find(x=>x.id===id);if(!l)return closeSheet();
+  map.panTo([l.lat,l.lng]);
+  sheet(`<button class="x" id="cl" aria-label="Close">×</button><h2>${esc(l.name)}</h2><p class="meta">${esc(l.addr)}${l.notes?'<br>'+esc(l.notes):''}</p>
+  <div class="row"><a class="btn sm" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${dirs(l.lat,l.lng)}">Directions</a><button class="btn ghost sm" id="ed">Edit</button></div>
+  <h2 style="font-size:17px;margin-top:10px">On the shelf (${l.books.length})</h2>
+  <div class="row"><input id="bt" placeholder="Title" aria-label="Title"><input id="ba" placeholder="Author" aria-label="Author"><button class="btn" id="ad">Add</button></div>
+  ${l.books.map(b=>`<div class="book"><span><b>${esc(b.title)}</b><div class="meta">${esc(b.author)}</div></span><button class="btn ghost sm" data-t="${b.id}">I took it</button><button class="btn danger sm" data-g="${b.id}">Gone</button></div>`).join('')||'<p class="meta">Nothing logged yet.</p>'}
+  <div class="row"><button class="btn ghost sm" id="nc">Visited, no changes</button></div>
+  <h2 style="font-size:17px;margin-top:10px">History</h2>
+  ${l.history.map(h=>`<div class="hist">${esc(h.text)}<small>${fmt(h.t)}</small></div>`).join('')||'<p class="meta">Visits and changes appear here.</p>'}
+  <div class="row"><button class="btn danger sm" id="dl">Remove from my log</button></div>`);
+  const log=t=>{l.history.unshift({t:Date.now(),text:t});save();draw();showLib(id)};
+  const add=()=>{const t=$('#bt').value.trim();if(!t)return $('#bt').focus();const a=$('#ba').value.trim();l.books.push({id:uid(),title:t,author:a});log(`Added “${t}”${a?' by '+a:''}`)};
+  const rm=(i,v)=>{const b=l.books.find(x=>x.id===i);l.books=l.books.filter(x=>x.id!==i);log(`${v} “${b.title}”`)};
+  $('#cl').onclick=closeSheet;$('#ad').onclick=add;
   [$('#bt'),$('#ba')].forEach(i=>i.onkeydown=e=>{if(e.key==='Enter')add()});
-  document.querySelectorAll('[data-take]').forEach(b=>b.onclick=()=>rm(l,b.dataset.take,'Took'));
-  document.querySelectorAll('[data-gone]').forEach(b=>b.onclick=()=>rm(l,b.dataset.gone,'Removed (gone)'));
-  $('#nochange').onclick=()=>log(l,'Visited, no changes');
+  document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>rm(b.dataset.t,'Took'));
+  document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>rm(b.dataset.g,'Removed (gone)'));
+  $('#nc').onclick=()=>log('Visited, no changes');
+  $('#ed').onclick=()=>{const n=prompt('Name',l.name);if(n===null)return;const a=prompt('Address or cross street',l.addr||'');const o=prompt('Notes',l.notes||'');
+    l.name=n.trim()||l.name;l.addr=a??l.addr;l.notes=o??l.notes;save();draw();showLib(id)};
+  $('#dl').onclick=()=>{if(confirm('Remove this library and its history?')){db.libs=db.libs.filter(x=>x!==l);save();draw();closeSheet()}};
 }
-function rm(l,id,verb){const b=l.books.find(x=>x.id===id);l.books=l.books.filter(x=>x.id!==id);log(l,`${verb} “${b.title}”`)}
-function log(l,text){l.history.unshift({t:Date.now(),text});save();render()}
-function libForm(l){
-  const n=!l,x=l||{name:'',addr:'',lat:null,lng:null,notes:''};
+function showList(){
+  const d=l=>me?map.distance(me,[l.lat,l.lng])/1609.34:null;
+  const ls=[...db.libs].sort((a,b)=>me?d(a)-d(b):a.name.localeCompare(b.name));
+  sheet(`<button class="x" id="cl" aria-label="Close">×</button><h2>My libraries (${ls.length})</h2>
+  ${ls.map(l=>`<div class="book"><span><b>${esc(l.name)}</b><div class="meta">${l.books.length} books${me?' · '+d(l).toFixed(1)+' mi':''}${l.history[0]?' · visited '+fmt(l.history[0].t):''}</div></span><button class="btn ghost sm" data-o="${l.id}">Open</button></div>`).join('')||'<p class="meta">Nothing saved yet. Search an area and tap a blue pin, or add your own.</p>'}`);
+  $('#cl').onclick=closeSheet;
+  document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{map.setZoom(16);showLib(b.dataset.o)});
+}
+function addMode(){
+  $('#cross').style.display='block';
+  sheet(`<button class="x" id="cl" aria-label="Close">×</button><h2>Add a library</h2><p class="meta">Pan the map so the red circle sits on the library.</p>
+  <input id="nm" placeholder="Name, e.g. Maple St. blue box" aria-label="Name"><div class="row"><button class="btn" id="ok">Drop pin here</button></div>`);
+  $('#cl').onclick=closeSheet;
+  $('#ok').onclick=()=>{const n=$('#nm').value.trim();if(!n)return $('#nm').focus();const c=map.getCenter();
+    const l={id:uid(),name:n,addr:'',lat:c.lat,lng:c.lng,notes:'',books:[],history:[]};db.libs.push(l);save();draw();$('#cross').style.display='none';showLib(l.id)};
+}
+function locate(thenSearch){autoSearch=!!thenSearch;map.locate({setView:true,maxZoom:15,enableHighAccuracy:true})}
+map.on('locationfound',e=>{me=[e.latlng.lat,e.latlng.lng];if(meDot)map.removeLayer(meDot);
+  meDot=L.circleMarker(me,{radius:8,color:'#fff',weight:3,fillColor:'#1d5c78',fillOpacity:1}).addTo(map);
+  if(autoSearch){autoSearch=false;setTimeout(search,400)}});
+map.on('locationerror',()=>toast('Couldn’t get your location. Check permissions.'));
+function backup(){
   const dlg=$('#dlg');
-  dlg.innerHTML=`<h2>${n?'Add a library':'Edit details'}</h2>
-  <label for="f1">Name</label><input id="f1" value="${esc(x.name)}" placeholder="e.g. Maple St. blue box">
-  <label for="f2">Address or cross street</label><input id="f2" value="${esc(x.addr)}">
-  <label>Coordinates</label>
-  <div class="row"><input id="f3" inputmode="decimal" placeholder="Latitude" value="${x.lat??''}" aria-label="Latitude"><input id="f4" inputmode="decimal" placeholder="Longitude" value="${x.lng??''}" aria-label="Longitude"></div>
-  <button class="btn ghost sm" id="here" style="margin-top:8px">Use my current location</button>
-  <label for="f5">Notes</label><textarea id="f5" rows="3" placeholder="Hours, charter number, what it looks like">${esc(x.notes)}</textarea>
-  <div class="row" style="margin-top:16px"><button class="btn" id="ok">Save library</button><button class="btn ghost" id="no">Cancel</button></div>
-  ${n?'':'<button class="btn danger sm" id="del" style="margin-top:14px">Delete this library</button>'}`;
-  dlg.showModal();
-  $('#here').onclick=()=>locate(p=>{$('#f3').value=p.lat.toFixed(6);$('#f4').value=p.lng.toFixed(6)});
+  dlg.innerHTML=`<h2>Backup</h2><p class="meta">Copy this to save your log, or paste a backup here and tap Import (replaces current data).</p><textarea id="tx" rows="9"></textarea>
+  <div class="row"><button class="btn" id="im">Import</button><button class="btn ghost" id="cp">Copy</button><button class="btn ghost" id="no">Close</button></div>`;
+  $('#tx').value=JSON.stringify(db,null,1);dlg.showModal();
   $('#no').onclick=()=>dlg.close();
-  $('#ok').onclick=()=>{
-    const name=$('#f1').value.trim();if(!name){$('#f1').focus();return toast('Give the library a name.')}
-    const lat=parseFloat($('#f3').value),lng=parseFloat($('#f4').value);
-    const o={name,addr:$('#f2').value.trim(),notes:$('#f5').value.trim(),lat:isNaN(lat)||isNaN(lng)?null:lat,lng:isNaN(lat)||isNaN(lng)?null:lng};
-    if(n){db.libs.push({id:uid(),books:[],history:[],...o});toast('Library added')}else Object.assign(l,o);
-    save();dlg.close();render();
-  };
-  if(!n)$('#del').onclick=()=>{if(confirm('Delete this library and its history?')){db.libs=db.libs.filter(z=>z!==l);save();dlg.close();view='list';render()}};
+  $('#cp').onclick=()=>{$('#tx').select();try{navigator.clipboard.writeText($('#tx').value).then(()=>toast('Copied'))}catch(e){}};
+  $('#im').onclick=()=>{try{const d=JSON.parse($('#tx').value);if(!Array.isArray(d.libs))throw 0;db=d;save();draw();dlg.close();toast('Imported')}catch(e){toast('That isn’t a valid backup.')}};
 }
-function exportData(){
-  const j=JSON.stringify(db,null,2);
-  dlgText('Your backup',`Copy this text and keep it somewhere safe.`,j,false);
-}
-function importData(){dlgText('Import a backup','Paste a backup here. This replaces your current libraries.','',true)}
-function dlgText(title,msg,val,imp){
-  const dlg=$('#dlg');
-  dlg.innerHTML=`<h2>${title}</h2><p class="meta">${msg}</p><textarea id="tx" rows="10"></textarea>
-  <div class="row" style="margin-top:12px">${imp?'<button class="btn" id="go">Import</button>':'<button class="btn" id="cp">Copy</button>'}<button class="btn ghost" id="no">Close</button></div>`;
-  $('#tx').value=val;dlg.showModal();$('#no').onclick=()=>dlg.close();
-  if(imp)$('#go').onclick=()=>{try{const d=JSON.parse($('#tx').value);if(!Array.isArray(d.libs))throw 0;db=d;save();dlg.close();render();toast('Backup imported')}catch(e){toast('That doesn’t look like a valid backup.')}};
-  else $('#cp').onclick=()=>{$('#tx').select();try{navigator.clipboard.writeText(val).then(()=>toast('Copied'),()=>toast('Press and hold to copy'))}catch(e){toast('Press and hold to copy')}};
-}
-render();
+$('#bSearch').onclick=search;$('#bLoc').onclick=()=>locate(true);$('#bAdd').onclick=addMode;$('#bList').onclick=showList;$('#bBak').onclick=backup;
+draw();
+if(db.libs.length)map.fitBounds(db.libs.map(l=>[l.lat,l.lng]),{padding:[60,60],maxZoom:16});else locate(true);
 </script>
 </body>
 </html>
